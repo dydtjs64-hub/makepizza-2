@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🍕 수학 피자 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FFD93D 50%, #6BCF7F 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 12px;
+            max-width: 1200px;
+            width: 100%;
+            max-height: 98vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #FF6B6B;
+            margin-bottom: 5px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 2px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #FF6B6B;
+        }
+
+        /* 게임 보드 */
+        .game-board {
+            background: linear-gradient(135deg, #FFF5E6 0%, #FFE4B5 100%);
+            border-radius: 12px;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 3px solid #FF6B6B;
+            flex-shrink: 0;
+        }
+
+        .board-path {
+            display: grid;
+            grid-template-columns: repeat(11, 1fr);
+            gap: 3px;
+            margin-bottom: 0;
+        }
+
+        .board-cell {
+            aspect-ratio: 1;
+            background: white;
+            border: 2px solid #FFD93D;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .board-cell.special {
+            background: linear-gradient(135deg, #FF6B6B, #FFD93D);
+            color: white;
+        }
+
+        .board-cell.start {
+            background: linear-gradient(135deg, #51cf66, #37b24d);
+            color: white;
+        }
+
+        .cell-number {
+            font-size: 9px;
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            color: #666;
+        }
+
+        .cell-topping {
+            font-size: 24px;
+            margin-top: 2px;
+        }
+
+        .player-marker {
+            font-size: 28px;
+            position: absolute;
+            bottom: 0px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 0.5s ease;
+            z-index: 10;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        /* 캐릭터 선택 */
+        .character-select {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .character-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #FF6B6B;
+        }
+
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+            max-width: 650px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .character-btn {
+            background: white;
+            border: 3px solid #dee2e6;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 8px;
+            min-height: 120px;
+        }
+
+        .character-btn:hover {
+            border-color: #FF6B6B;
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .character-btn.selected {
+            border-color: #51cf66;
+            background: linear-gradient(135deg, #51cf66 0%, #37b24d 100%);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .character-confirm-btn {
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FFD93D 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .character-confirm-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .character-confirm-btn:disabled {
+            background: #dee2e6;
+            color: #adb5bd;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 난이도 선택 */
+        .difficulty-select {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .difficulty-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-buttons {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-btn {
+            padding: 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn.easy {
+            background: linear-gradient(135deg, #51cf66, #37b24d);
+            color: white;
+        }
+
+        .difficulty-btn.medium {
+            background: linear-gradient(135deg, #ffd43b, #fab005);
+            color: white;
+        }
+
+        .difficulty-btn.hard {
+            background: linear-gradient(135deg, #ff6b6b, #fa5252);
+            color: white;
+        }
+
+        .difficulty-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        /* 피자 주문서 */
+        .pizza-orders {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            overflow-x: auto;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .pizza-card {
+            min-width: 120px;
+            background: white;
+            border: 2px solid #FFD93D;
+            border-radius: 10px;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .pizza-card.completed {
+            border-color: #51cf66;
+            background: linear-gradient(135deg, #51cf66 0%, #37b24d 100%);
+            color: white;
+        }
+
+        .pizza-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .pizza-toppings {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            font-size: 28px;
+            margin: 8px 0;
+        }
+
+        .topping-item {
+            opacity: 0.3;
+        }
+
+        .topping-item.collected {
+            opacity: 1;
+            animation: collectTopping 0.5s ease;
+        }
+
+        @keyframes collectTopping {
+            0% { transform: scale(0) rotate(-180deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* 메시지 */
+        .message-box {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 10px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .message-box.success {
+            background: linear-gradient(135deg, #51cf66, #37b24d);
+        }
+
+        .message-box.warning {
+            background: linear-gradient(135deg, #ffd43b, #fab005);
+        }
+
+        /* 주사위 */
+        .dice-container {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .dice-container.active {
+            display: block;
+        }
+
+        .dice {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border: 3px solid #FF6B6B;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: 700;
+            margin: 10px 0;
+            animation: diceRoll 0.5s ease;
+        }
+
+        @keyframes diceRoll {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 카드 선택 */
+        .card-selection {
+            margin-bottom: 10px;
+        }
+
+        .card-selection-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .math-card {
+            background: white;
+            border: 3px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .math-card:hover {
+            border-color: #FF6B6B;
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .math-card.selected {
+            border-color: #51cf66;
+            background: linear-gradient(135deg, #51cf66 0%, #37b24d 100%);
+            color: white;
+        }
+
+        .math-card.used {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .card-label {
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        /* 컨트롤 */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-move {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FFD93D 100%);
+            color: white;
+            grid-column: 1 / -1;
+        }
+
+        .btn-move:disabled {
+            background: #dee2e6;
+            color: #adb5bd;
+            cursor: not-allowed;
+        }
+
+        .btn-restart {
+            background: #f8f9fa;
+            color: #495057;
+            border: 2px solid #dee2e6;
+        }
+
+        .btn-dice {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        /* 게임 종료 */
+        .game-over {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+
+        .game-over.active {
+            display: block;
+        }
+
+        .victory-emoji {
+            font-size: 100px;
+            margin: 20px 0;
+            animation: victoryBounce 1s ease infinite;
+        }
+
+        @keyframes victoryBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .victory-text {
+            font-size: 32px;
+            font-weight: 700;
+            color: #FF6B6B;
+            margin-bottom: 20px;
+        }
+
+        .sticker-collection {
+            font-size: 48px;
+            margin: 20px 0;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 900px) {
+            .board-path {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            .cell-topping {
+                font-size: 20px;
+            }
+            .cards-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .characters-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            .board-cell {
+                font-size: 10px;
+            }
+            .cell-number {
+                font-size: 8px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .board-path {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            .characters-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 캐릭터 선택 화면 -->
+        <div id="character-screen" class="character-select">
+            <div class="character-title">🎭 캐릭터를 선택하세요!</div>
+            <div style="font-size: 13px; color: #666; margin-bottom: 15px; text-align: center;">
+                각 캐릭터마다 특별한 능력이 있어요!
+            </div>
+            <div class="characters-grid" id="characters-grid"></div>
+            <div id="ability-description" style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 12px; margin: 15px 0; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                캐릭터를 선택하면 능력을 볼 수 있어요!
+            </div>
+            <button class="character-confirm-btn" id="character-confirm-btn" onclick="confirmCharacter()" disabled>
+                선택 완료!
+            </button>
+        </div>
+
+        <!-- 난이도 선택 화면 -->
+        <div id="difficulty-screen" class="difficulty-select" style="display:none;">
+            <div class="difficulty-title">🍕 난이도 선택</div>
+            <div class="difficulty-buttons">
+                <button class="difficulty-btn easy" onclick="startGame('tutorial')" style="background: linear-gradient(135deg, #74b9ff, #0984e3);">
+                    👶 연습모드<br>
+                    <span style="font-size:14px; opacity:0.9;">처음 하는 친구들을 위한 설명 (5까지, +1,+2)</span>
+                </button>
+                <button class="difficulty-btn easy" onclick="startGame('easy')">
+                    🌱 쉬움 (10까지)<br>
+                    <span style="font-size:14px; opacity:0.9;">덧셈만 (1-5 더하기)</span>
+                </button>
+                <button class="difficulty-btn medium" onclick="startGame('medium')">
+                    ⭐ 보통 (20까지)<br>
+                    <span style="font-size:14px; opacity:0.9;">덧셈 + 뺄셈 (1-9)</span>
+                </button>
+                <button class="difficulty-btn hard" onclick="startGame('hard')">
+                    🔥 어려움 (50까지)<br>
+                    <span style="font-size:14px; opacity:0.9;">큰 수 덧셈/뺄셈 (1-15)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 게임 화면 -->
+        <div id="game-screen" style="display:none;">
+            <div class="header">
+                <div class="title">🍕 수학 피자 게임</div>
+            </div>
+
+            <div class="game-info">
+                <div class="info-item">
+                    <div class="info-label">캐릭터</div>
+                    <div class="info-value" id="character-display" style="font-size: 28px;"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">현재 위치</div>
+                    <div class="info-value" id="position">0</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">피자 / 스티커</div>
+                    <div class="info-value"><span id="completed-pizzas">0</span>/3 <span id="sticker-display"></span></div>
+                </div>
+            </div>
+
+            <div class="message-box" id="message">
+                게임을 시작합니다! 카드를 선택하세요 🎮
+            </div>
+
+            <!-- 피자 주문서 -->
+            <div class="pizza-orders" id="pizza-orders"></div>
+
+            <!-- 게임 보드 -->
+            <div class="game-board">
+                <div class="board-path" id="board-path"></div>
+            </div>
+
+            <!-- 주사위 (특수 칸에서 사용) -->
+            <div class="dice-container" id="dice-container">
+                <div style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">🎲 보너스 주사위 칸!</div>
+                <div style="font-size: 13px; margin-bottom: 10px; color: #666;">
+                    주사위를 굴려서 나온 숫자에 해당하는<br>토핑을 바로 획득할 수 있어요!
+                </div>
+                <div style="font-size: 12px; margin-bottom: 10px; background: white; padding: 8px; border-radius: 8px;">
+                    1=🍅 2=🧀 3=🥓 4=🍄 5=🫑 6=🍍
+                </div>
+                <div class="dice" id="dice">?</div>
+                <button class="btn btn-dice" onclick="rollDice()">주사위 굴리기</button>
+            </div>
+
+            <!-- 카드 선택 -->
+            <div class="card-selection">
+                <div class="card-selection-title">사용할 카드를 선택하세요</div>
+                <div class="cards-grid" id="cards-grid"></div>
+            </div>
+
+            <!-- 컨트롤 -->
+            <div class="controls">
+                <button class="btn btn-move" id="move-btn" onclick="movePlayer()" disabled>
+                    선택한 카드로 이동하기
+                </button>
+                <button class="btn btn-restart" onclick="showCharacterScreen()">🏠 처음으로</button>
+            </div>
+
+            <!-- 게임 종료 -->
+            <div class="game-over" id="game-over">
+                <div class="victory-emoji">🏆</div>
+                <div class="victory-text">축하합니다!</div>
+                <div style="font-size:18px; margin-bottom:20px;">
+                    피자 3판을 모두 완성했어요!
+                </div>
+                <div class="sticker-collection" id="final-stickers"></div>
+                <button class="btn btn-restart" onclick="showCharacterScreen()">다시 하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script>
+        // 게임 변수
+        let difficulty = 'easy';
+        let playerPosition = 0;
+        let completedPizzas = 0;
+        let currentCards = [];
+        let selectedCard = null;
+        let pizzaOrders = [];
+        let collectedToppings = {};
+        let playerCharacter = null;
+        let earnedStickers = [];
+        let storedTopping = null;
+        let tutorialStep = 0;
+        
+        const TOPPINGS = ['🍅', '🧀', '🥓', '🍄', '🫑', '🍍'];
+        
+        // 캐릭터 목록 (특수 능력 포함)
+        const CHARACTERS = [
+            { emoji: '🐶', name: '강아지', ability: 'speed', desc: '빠른 계산! 작은 수 카드 자주' },
+            { emoji: '🐱', name: '고양이', ability: 'lucky', desc: '행운! 주사위 2번 굴리기 (50%)' },
+            { emoji: '🐭', name: '생쥐', ability: 'small', desc: '작은 이동! 1~3 칸만' },
+            { emoji: '🐹', name: '햄스터', ability: 'store', desc: '비축! 토핑 1개 보관 가능' },
+            { emoji: '🐰', name: '토끼', ability: 'jump', desc: '점프! +5 카드 자주' },
+            { emoji: '🦊', name: '여우', ability: 'smart', desc: '영리! 카드 4장 보유' },
+            { emoji: '🐻', name: '곰', ability: 'power', desc: '힘! -5 카드 자주' },
+            { emoji: '🐼', name: '판다', ability: 'balance', desc: '균형! 최대 3까지만' },
+            { emoji: '🐨', name: '코아라', ability: 'slow', desc: '신중! 매턴 토핑 확정' },
+            { emoji: '🐯', name: '호랑이', ability: 'wild', desc: '야생! 20% 랜덤 토핑 추가' },
+            { emoji: '🦁', name: '사자', ability: 'king', desc: '왕! 0번 통과시 보너스' },
+            { emoji: '🐮', name: '소', ability: 'steady', desc: '착실! 매턴 필요 토핑 획득' },
+            { emoji: '🐷', name: '돼지', ability: 'food', desc: '먹방! 피자 2개 토핑으로 완성' },
+            { emoji: '🐸', name: '개구리', ability: 'cycle', desc: '순환! 순환시 +2 보너스' },
+            { emoji: '🐵', name: '원숭이', ability: 'climb', desc: '등반! 큰 수 칸 보너스' },
+            { emoji: '🐔', name: '닭', ability: 'egg', desc: '알! 시작시 토핑 1개' }
+        ];
+
+        // 난이도별 설정
+        const difficultySettings = {
+            tutorial: {
+                operations: ['+'],
+                range: [1, 2],
+                boardSize: 5,
+                cardCount: 2,
+                name: '연습모드'
+            },
+            easy: {
+                operations: ['+'],
+                range: [1, 2, 3, 4, 5],
+                boardSize: 10,
+                cardCount: 3,
+                name: '쉬움 (10까지)'
+            },
+            medium: {
+                operations: ['+', '-'],
+                range: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+                boardSize: 20,
+                cardCount: 3,
+                name: '보통 (20까지)'
+            },
+            hard: {
+                operations: ['+', '-'],
+                range: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                boardSize: 50,
+                cardCount: 3,
+                name: '어려움 (50까지)'
+            }
+        };
+
+        function showCharacterScreen() {
+            document.getElementById('character-screen').style.display = 'block';
+            document.getElementById('difficulty-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'none';
+            displayCharacters();
+        }
+
+        function displayCharacters() {
+            const container = document.getElementById('characters-grid');
+            container.innerHTML = '';
+            
+            CHARACTERS.forEach((char, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'character-btn';
+                btn.innerHTML = `
+                    <div style="font-size: 48px;">${char.emoji}</div>
+                    <div style="font-size: 11px; font-weight: 700; margin-top: 4px;">${char.name}</div>
+                    <div style="font-size: 9px; color: #666; margin-top: 2px;">${char.desc}</div>
+                `;
+                btn.onclick = () => selectCharacter(char, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectCharacter(char, btnElement) {
+            playerCharacter = char;
+            
+            document.querySelectorAll('.character-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            btnElement.classList.add('selected');
+            document.getElementById('character-confirm-btn').disabled = false;
+            
+            // 능력 설명 표시
+            const abilityDesc = document.getElementById('ability-description');
+            if (abilityDesc) {
+                abilityDesc.innerHTML = `
+                    <div style="font-size: 40px; margin-bottom: 8px;">${char.emoji}</div>
+                    <div style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">${char.name}</div>
+                    <div style="font-size: 14px; color: #666;">특수능력: ${char.desc}</div>
+                `;
+            }
+        }
+
+        function confirmCharacter() {
+            if (!playerCharacter) return;
+            showDifficultyScreen();
+        }
+
+        function showDifficultyScreen() {
+            document.getElementById('character-screen').style.display = 'none';
+            document.getElementById('difficulty-screen').style.display = 'block';
+            document.getElementById('game-screen').style.display = 'none';
+        }
+
+        function startGame(selectedDifficulty) {
+            difficulty = selectedDifficulty;
+            playerPosition = 0;
+            completedPizzas = 0;
+            collectedToppings = {};
+            earnedStickers = [];
+            storedTopping = null;
+            
+            document.getElementById('difficulty-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+            document.getElementById('game-over').classList.remove('active');
+            
+            // 캐릭터 표시
+            document.getElementById('character-display').textContent = playerCharacter.emoji;
+            
+            generatePizzaOrders();
+            createBoard();
+            
+            // 닭 능력: 시작시 토핑 1개
+            if (playerCharacter.ability === 'egg') {
+                const randomTopping = TOPPINGS[Math.floor(Math.random() * TOPPINGS.length)];
+                setTimeout(() => {
+                    collectTopping(randomTopping);
+                    showMessage(`${playerCharacter.emoji} ${playerCharacter.name}의 특수능력! 시작 토핑 ${randomTopping} 획득!`, 'success');
+                }, 500);
+            }
+            
+            drawNewCards();
+            updateDisplay();
+            
+            showMessage(`${playerCharacter.emoji} ${playerCharacter.name}로 게임 시작! 특수능력: ${playerCharacter.desc}`, 'success');
+        }
+
+        function generatePizzaOrders() {
+            pizzaOrders = [];
+            const pizzaCount = (playerCharacter && playerCharacter.ability === 'food') ? 3 : 3;
+            const toppingCount = (playerCharacter && playerCharacter.ability === 'food') ? 2 : 3;
+            
+            for (let i = 0; i < pizzaCount; i++) {
+                const toppings = [];
+                for (let j = 0; j < toppingCount; j++) {
+                    toppings.push(TOPPINGS[Math.floor(Math.random() * TOPPINGS.length)]);
+                }
+                pizzaOrders.push({
+                    id: i,
+                    toppings: toppings,
+                    collected: {}
+                });
+            }
+            displayPizzaOrders();
+        }
+
+        function displayPizzaOrders() {
+            const container = document.getElementById('pizza-orders');
+            container.innerHTML = '';
+            
+            pizzaOrders.forEach((pizza, index) => {
+                if (index < completedPizzas) {
+                    const card = document.createElement('div');
+                    card.className = 'pizza-card completed';
+                    card.innerHTML = `
+                        <div class="pizza-title">✅ 피자 ${index + 1}</div>
+                        <div style="font-size:40px;">🍕</div>
+                        <div style="font-size:12px;">완성!</div>
+                    `;
+                    container.appendChild(card);
+                } else if (index === completedPizzas) {
+                    const card = document.createElement('div');
+                    card.className = 'pizza-card';
+                    card.innerHTML = `
+                        <div class="pizza-title">🍕 피자 ${index + 1}</div>
+                        <div class="pizza-toppings">
+                            ${pizza.toppings.map((topping, i) => 
+                                `<span class="topping-item ${pizza.collected[i] ? 'collected' : ''}">${topping}</span>`
+                            ).join('')}
+                        </div>
+                        <div style="font-size:12px;">${Object.keys(pizza.collected).length}/${pizza.toppings.length} 수집</div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+        }
+
+        function createBoard() {
+            const board = document.getElementById('board-path');
+            board.innerHTML = '';
+            const size = difficultySettings[difficulty].boardSize;
+            
+            for (let i = 0; i <= size; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'board-cell';
+                cell.id = `cell-${i}`;
+                
+                if (i === 0) {
+                    cell.classList.add('start');
+                    cell.innerHTML = `<div class="cell-number">${i}</div>🏁`;
+                } else if (i % 5 === 0) {
+                    cell.classList.add('special');
+                    cell.innerHTML = `<div class="cell-number">${i}</div>🎲`;
+                } else {
+                    const topping = TOPPINGS[i % TOPPINGS.length];
+                    cell.innerHTML = `
+                        <div class="cell-number">${i}</div>
+                        <div class="cell-topping">${topping}</div>
+                    `;
+                }
+                
+                board.appendChild(cell);
+            }
+            
+            updatePlayerPosition();
+        }
+
+        function drawNewCards() {
+            const settings = difficultySettings[difficulty];
+            
+            currentCards = currentCards.filter(card => !card.used);
+            
+            let cardCount = settings.cardCount;
+            if (playerCharacter && playerCharacter.ability === 'smart') {
+                cardCount = 4;
+            }
+            
+            while (currentCards.length < cardCount) {
+                const operation = settings.operations[Math.floor(Math.random() * settings.operations.length)];
+                let value = settings.range[Math.floor(Math.random() * settings.range.length)];
+                
+                if (playerCharacter) {
+                    if (playerCharacter.ability === 'speed' && Math.random() < 0.3) {
+                        value = Math.random() < 0.5 ? 1 : 2;
+                    } else if (playerCharacter.ability === 'jump' && operation === '+' && Math.random() < 0.2) {
+                        value = 5;
+                    } else if (playerCharacter.ability === 'power' && operation === '-' && Math.random() < 0.2) {
+                        value = 5;
+                    } else if (playerCharacter.ability === 'balance') {
+                        value = Math.min(value, 3);
+                    } else if (playerCharacter.ability === 'small') {
+                        value = Math.min(value, 3);
+                    }
+                }
+                
+                currentCards.push({ operation, value, used: false });
+            }
+            
+            displayCards();
+        }
+
+        function displayCards() {
+            const container = document.getElementById('cards-grid');
+            container.innerHTML = '';
+            
+            currentCards.forEach((card, index) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'math-card' + (card.used ? ' used' : '');
+                cardDiv.innerHTML = `
+                    <div class="card-value">${card.operation}${card.value}</div>
+                    <div class="card-label">${card.operation === '+' ? '더하기' : '빼기'}</div>
+                `;
+                
+                if (!card.used) {
+                    cardDiv.onclick = () => selectCard(index);
+                }
+                
+                container.appendChild(cardDiv);
+            });
+        }
+
+        function selectCard(index) {
+            selectedCard = index;
+            
+            document.querySelectorAll('.math-card').forEach((card, i) => {
+                if (i === index && !currentCards[i].used) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+            
+            document.getElementById('move-btn').disabled = false;
+            
+            const card = currentCards[index];
+            const settings = difficultySettings[difficulty];
+            const maxPos = settings.boardSize;
+            
+            let newPos;
+            if (card.operation === '+') {
+                newPos = playerPosition + card.value;
+                if (newPos > maxPos) {
+                    newPos = newPos - maxPos;
+                }
+            } else {
+                newPos = playerPosition - card.value;
+                if (newPos < 0) {
+                    newPos = maxPos + newPos;
+                }
+            }
+            
+            showMessage(`현재 ${playerPosition}번 칸 ${card.operation} ${card.value} = ${newPos}번 칸으로 이동!`);
+        }
+
+        function movePlayer() {
+            if (selectedCard === null) return;
+            
+            const card = currentCards[selectedCard];
+            const settings = difficultySettings[difficulty];
+            const maxPos = settings.boardSize;
+            
+            let newPosition;
+            let cycled = false;
+            
+            if (card.operation === '+') {
+                newPosition = playerPosition + card.value;
+                if (newPosition > maxPos) {
+                    newPosition = newPosition - maxPos;
+                    cycled = true;
+                }
+            } else {
+                newPosition = playerPosition - card.value;
+                if (newPosition < 0) {
+                    newPosition = maxPos + newPosition;
+                    cycled = true;
+                }
+            }
+            
+            playerPosition = newPosition;
+            
+            currentCards[selectedCard].used = true;
+            selectedCard = null;
+            
+            updatePlayerPosition();
+            handleCellAction();
+            
+            // 개구리 능력: 순환시 보너스
+            if (playerCharacter.ability === 'cycle' && cycled) {
+                playerPosition = Math.min(playerPosition + 2, maxPos);
+                setTimeout(() => {
+                    updatePlayerPosition();
+                    showMessage('🐸 순환 보너스! +2 칸 추가 이동!', 'success');
+                }, 1000);
+            }
+            
+            // 사자 능력: 0번 통과시 보너스
+            if (playerCharacter.ability === 'king' && playerPosition === 0) {
+                const bonus = TOPPINGS[Math.floor(Math.random() * TOPPINGS.length)];
+                setTimeout(() => {
+                    collectTopping(bonus);
+                    showMessage(`🦁 왕의 권위! 시작점 통과 보너스 ${bonus}`, 'success');
+                }, 1000);
+            }
+            
+            drawNewCards();
+            document.getElementById('move-btn').disabled = true;
+        }
+
+        function handleCellAction() {
+            const size = difficultySettings[difficulty].boardSize;
+            
+            if (playerPosition === 0) {
+                showMessage('🔄 시작점 통과!', 'success');
+            } else if (playerPosition % 5 === 0 && playerPosition !== size) {
+                showMessage('🎲 보너스 칸! 주사위로 토핑 획득!', 'success');
+                document.getElementById('dice-container').classList.add('active');
+            } else {
+                const topping = TOPPINGS[playerPosition % TOPPINGS.length];
+                
+                // 원숭이 능력: 큰 수 칸 보너스
+                if (playerCharacter.ability === 'climb' && playerPosition >= 30) {
+                    setTimeout(() => {
+                        const bonus = TOPPINGS[Math.floor(Math.random() * TOPPINGS.length)];
+                        collectTopping(bonus);
+                        showMessage(`🐵 등반 보너스! 큰 수 칸 추가 토핑 ${bonus}`, 'success');
+                    }, 1000);
+                }
+                
+                collectTopping(topping);
+            }
+            
+            updateDisplay();
+        }
+
+        function rollDice() {
+            const result = Math.floor(Math.random() * 6) + 1;
+            const diceEl = document.getElementById('dice');
+            
+            diceEl.textContent = result;
+            diceEl.style.animation = 'none';
+            setTimeout(() => {
+                diceEl.style.animation = 'diceRoll 0.5s ease';
+            }, 10);
+            
+            setTimeout(() => {
+                const topping = TOPPINGS[result - 1];
+                const toppingNames = ['토마토', '치즈', '베이컨', '버섯', '피망', '파인애플'];
+                showMessage(`🎲 주사위 ${result}번! ${topping} ${toppingNames[result-1]} 토핑을 획득해요!`, 'success');
+                collectTopping(topping);
+                
+                // 고양이 능력: 주사위 2번
+                if (playerCharacter && playerCharacter.ability === 'lucky' && Math.random() < 0.5) {
+                    setTimeout(() => {
+                        const result2 = Math.floor(Math.random() * 6) + 1;
+                        const topping2 = TOPPINGS[result2 - 1];
+                        showMessage(`🍀 행운! 보너스 주사위 ${result2}번! ${topping2} 추가!`, 'success');
+                        collectTopping(topping2);
+                    }, 1000);
+                }
+                
+                setTimeout(() => {
+                    document.getElementById('dice-container').classList.remove('active');
+                }, (playerCharacter && playerCharacter.ability === 'lucky') ? 3000 : 1500);
+            }, 600);
+        }
+
+        function collectTopping(topping) {
+            const currentPizza = pizzaOrders[completedPizzas];
+            if (!currentPizza) return;
+            
+            // 소 능력: 매턴 필요 토핑 획득
+            if (playerCharacter && playerCharacter.ability === 'steady') {
+                for (let i = 0; i < currentPizza.toppings.length; i++) {
+                    if (!currentPizza.collected[i]) {
+                        topping = currentPizza.toppings[i];
+                        break;
+                    }
+                }
+            }
+            
+            // 호랑이 능력: 랜덤 토핑 추가
+            if (playerCharacter && playerCharacter.ability === 'wild' && Math.random() < 0.2) {
+                setTimeout(() => {
+                    const randomTopping = TOPPINGS[Math.floor(Math.random() * TOPPINGS.length)];
+                    showMessage(`🌀 야생 본능! 랜덤 토핑 ${randomTopping} 추가!`, 'success');
+                    collectTopping(randomTopping);
+                }, 1000);
+            }
+            
+            for (let i = 0; i < currentPizza.toppings.length; i++) {
+                if (currentPizza.toppings[i] === topping && !currentPizza.collected[i]) {
+                    currentPizza.collected[i] = true;
+                    collectedToppings[topping] = (collectedToppings[topping] || 0) + 1;
+                    showMessage(`${topping} 토핑을 획득했어요!`, 'success');
+                    
+                    if (Object.keys(currentPizza.collected).length === currentPizza.toppings.length) {
+                        setTimeout(() => {
+                            completePizza();
+                        }, 800);
+                    }
+                    
+                    displayPizzaOrders();
+                    return;
+                }
+            }
+            
+            // 햄스터 능력: 토핑 보관
+            if (playerCharacter && playerCharacter.ability === 'store' && !storedTopping) {
+                storedTopping = topping;
+                showMessage(`${topping} 토핑을 보관했어요! 나중에 사용할 수 있어요!`, 'warning');
+            } else {
+                showMessage(`${topping} 토핑... 지금은 필요없어요!`, 'warning');
+            }
+        }
+
+        function completePizza() {
+            completedPizzas++;
+            
+            // 스티커 보상 획득
+            const stickers = ['⭐', '🌟', '💫', '✨', '🌈', '🎆', '🎁', '🏆', '🥇'];
+            const newSticker = stickers[Math.floor(Math.random() * stickers.length)];
+            earnedStickers.push(newSticker);
+            
+            showMessage(`🎉 피자 ${completedPizzas}판 완성! ${newSticker} 스티커 획득!`, 'success');
+            
+            displayStickers();
+            
+            if (completedPizzas >= 3) {
+                setTimeout(() => {
+                    endGame();
+                }, 1500);
+            } else {
+                displayPizzaOrders();
+            }
+        }
+
+        function displayStickers() {
+            const container = document.getElementById('sticker-display');
+            if (container) {
+                container.innerHTML = earnedStickers.map(s => `<span style="font-size: 20px; margin: 0 2px;">${s}</span>`).join('');
+            }
+        }
+
+        function updatePlayerPosition() {
+            document.querySelectorAll('.player-marker').forEach(m => m.remove());
+            
+            const cell = document.getElementById(`cell-${playerPosition}`);
+            if (cell) {
+                const marker = document.createElement('div');
+                marker.className = 'player-marker';
+                marker.textContent = playerCharacter.emoji;
+                cell.appendChild(marker);
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('position').textContent = playerPosition;
+            document.getElementById('completed-pizzas').textContent = completedPizzas;
+        }
+
+        function showMessage(text, type = '') {
+            const msgBox = document.getElementById('message');
+            msgBox.textContent = text;
+            msgBox.className = 'message-box ' + type;
+        }
+
+        function endGame() {
+            document.getElementById('game-over').classList.add('active');
+            document.getElementById('final-stickers').innerHTML = `
+                <div style="font-size: 18px; margin-bottom: 10px;">획득한 스티커:</div>
+                ${earnedStickers.join(' ')}
+            `;
+            showMessage(`🏆 ${playerCharacter.emoji} ${playerCharacter.name}(으)로 완료!`, 'success');
+        }
+
+        // 초기화
+        showCharacterScreen();
+    </script>
+</body>
+</html>
